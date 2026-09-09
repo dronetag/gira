@@ -118,11 +118,9 @@ def gira(
     for upgrade in upgrades:
         if upgrade.messages is None:
             if upgrade.repository is not None:
-                upgrade.messages = (
-                    repo.Repo(module_path).messages(
-                        upgrade.old_version,
-                        upgrade.new_version,
-                    ),
+                upgrade.messages = repo.Repo(Path(upgrade.repository)).messages(
+                    upgrade.old_version,
+                    upgrade.new_version,
                 )
             elif upgrade.name in config.observe:
                 url = config.observe[
@@ -139,17 +137,15 @@ def gira(
                     )
                     continue
             else:
-                logger.warning("Cannot get repository URL of {upgrade.name} from anywhere")
+                logger.warning(f"Cannot get repository URL of {upgrade.name} from anywhere")
 
         logger.debug(
             f"Messages for {upgrade.name} between {upgrade.new_version} and"
             f" {upgrade.old_version}: {upgrade.messages}"
         )
-        tickets = {
-            ticket
-            for m in upgrade.messages
-            for ticket in jira.extract_ticket_names(m, ticket_pattern)
-        }
+        tickets: set[str] = set()
+        for m in upgrade.messages:
+            tickets.update(ticket for ticket in jira.extract_ticket_names(m, ticket_pattern))
         logger.debug(f"Extracted tickets: {tickets}")
         if len(tickets) == 0:
             logger.info(

@@ -52,6 +52,8 @@ def parse(path: Path, content: str, observed: dict[str, str]) -> dict[str, Depen
         return parse_west_yaml(content, observed)
     if REQUIREMENTS_PATTERN.match(path.name) is not None:
         return parse_requirements(content, observed)
+    if is_kas_yaml(path):
+        return parse_kas_yaml(content, observed)
     raise NotImplementedError(f"No dependency parser for {path.name}")
 
 
@@ -323,7 +325,7 @@ def parse_kas_yaml(content: str, observed: dict[str, str]) -> dict[str, Dependen
         dependencies[repo_name] = Dependency(
             name=repo_name,
             version=repos[repo_name]["commit"],
-            repository=repos[repo_name].get("url"),
+            repository=repos[repo_name].get("path", repo_name),
         )
 
     return dependencies
